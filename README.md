@@ -1,203 +1,208 @@
-# SaaS Subscription Manager - Authentication System
+# SaaS Subscription Manager
 
-This project implements a complete authentication system with user registration, login, and JWT-based authentication protection using NestJS, TypeORM, and PostgreSQL.
+A backend API for a SaaS platform that sells software subscriptions. Built with **NestJS**, **PostgreSQL**, and **TypeORM**. Supports user authentication, multiple pricing plans, discount system (promo codes + annual subscription), and regional payment provider integration.
 
-## Features
+---
 
-- **User Registration**: Create new user accounts with email and password
-- **User Login**: Authenticate users with email and password
-- **Password Hashing**: Secure password storage using bcrypt
-- **JWT Authentication**: JSON Web Token-based authentication
-- **Global Auth Guard**: Protects all routes by default, with public endpoints marked explicitly
-- **Database Integration**: TypeORM with PostgreSQL support
-- **Environment Configuration**: All secrets stored in `.env` file
+## 🚀 Getting Started
 
-## Tech Stack
+### Prerequisites
 
-- **Backend**: NestJS
-- **Database**: PostgreSQL with TypeORM
-- **Authentication**: JWT (JSON Web Tokens)
-- **Password Hashing**: bcrypt
-- **Validation**: Built-in NestJS validation
+- Node.js (v18+)
+- Docker & Docker Compose
+- PostgreSQL (or use Docker)
 
-## Installation
+### 1. Install Dependencies
 
-1. **Install Dependencies**
-   ```bash
-   npm install
-   ```
-
-2. **Set up Environment Variables**
-   Copy the `.env.example` file to `.env` and configure your settings:
-   ```bash
-   cp .env.example .env
-   ```
-
-3. **Configure Database**
-   Update the `.env` file with your PostgreSQL database credentials:
-   ```
-   DB_HOST=localhost
-   DB_PORT=5432
-   DB_USERNAME=your_username
-   DB_PASSWORD=your_password
-   DB_DATABASE=your_database_name
-   ```
-
-4. **Configure JWT**
-   Set your JWT secret and expiration:
-   ```
-   JWT_SECRET=your_jwt_secret_key_here_change_in_production
-   JWT_EXPIRES_IN=7d
-   ```
-
-## Database Setup
-
-Ensure you have PostgreSQL running and create a database for the application. The application will automatically create the necessary tables when `DB_SYNCHRONIZE=true` is set in the environment.
-
-**⚠️ Warning**: Set `DB_SYNCHRONIZE=false` in production to prevent automatic schema changes.
-
-## API Endpoints
-
-### Public Endpoints (No Authentication Required)
-
-#### POST /auth/signup
-Register a new user account.
-
-**Request Body:**
-```json
-{
-  "email": "user@example.com",
-  "password": "your_password"
-}
-```
-
-**Response:**
-```json
-{
-  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-}
-```
-
-#### POST /auth/signin
-Authenticate an existing user.
-
-**Request Body:**
-```json
-{
-  "email": "user@example.com",
-  "password": "your_password"
-}
-```
-
-**Response:**
-```json
-{
-  "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-}
-```
-
-### Protected Endpoints (Authentication Required)
-
-All other endpoints require a valid JWT token in the Authorization header.
-
-**Authorization Header:**
-```
-Authorization: Bearer your_jwt_token_here
-```
-
-#### POST /auth/me
-Get current user information (example protected endpoint).
-
-**Response:**
-```json
-{
-  "message": "You are authenticated!"
-}
-```
-
-## Usage Examples
-
-### 1. User Registration
 ```bash
-curl -X POST http://localhost:3000/auth/signup \
-  -H "Content-Type: application/json" \
-  -d '{"email":"test@example.com","password":"password123"}'
+npm install
 ```
 
-### 2. User Login
+### 2. Environment Variables
+
+Copy the example environment file and configure it:
+
 ```bash
-curl -X POST http://localhost:3000/auth/signin \
-  -H "Content-Type: application/json" \
-  -d '{"email":"test@example.com","password":"password123"}'
+cp .env.example .env
 ```
 
-### 3. Access Protected Route
+Or create a `.env` file with the following variables:
+
+```env
+# Database Configuration
+DB_HOST=localhost
+DB_PORT=5432
+DB_USERNAME=postgres
+DB_PASSWORD=password
+DB_DATABASE=saas_subscription_manager
+DB_SYNCHRONIZE=false
+DB_LOGGING=false
+
+# JWT Configuration
+JWT_SECRET=supersecretkeyforjwt123456
+JWT_EXPIRES_IN=7d
+
+# Application Configuration
+PORT=3000
+```
+
+### 3. Start with Docker
+
+The easiest way to start the project is using Docker Compose:
+
 ```bash
-curl -X POST http://localhost:3000/auth/me \
-  -H "Authorization: Bearer your_jwt_token_here" \
-  -H "Content-Type: application/json"
+docker-compose up --build
 ```
 
-## Running the Application
+This will:
+- Start PostgreSQL database
+- Build and run the NestJS application
+- Expose the API at `http://localhost:3000`
 
-### Development
+### 4. Start Development Server (Without Docker)
+
+If you prefer to run locally without Docker:
+
+1. Make sure PostgreSQL is running
+2. Create a database named `saas_subscription_manager`
+3. Run the seed script to populate initial data:
+
+```bash
+npm run seed
+```
+
+4. Start the development server:
+
 ```bash
 npm run start:dev
 ```
 
-### Production
-```bash
-npm run build
-npm run start:prod
+### 5. Access the API
+
+- **API Base URL**: `http://localhost:3000`
+- **Swagger Documentation**: `http://localhost:3000/api/docs`
+
+---
+
+## ✅ What Is Completed
+
+### Core Features
+
+- ✅ **User Authentication** - Registration/login with JWT tokens and bcrypt password hashing
+- ✅ **Three Pricing Plans**:
+  - Starter: $29.99/month (1,000 API calls)
+  - Professional: $99.49/month + $15.75/user (10,000 API calls)
+  - Enterprise: $299.90/month + $12.30/user (100,000 API calls)
+- ✅ **Discount System**:
+  - Promo codes (percentage or fixed amount)
+  - Annual subscription discount (17%)
+- ✅ **Regional Payment Providers** (Mock implementations):
+  - `UA` → Monobank
+  - `BR` → PIX
+  - Other regions → Stripe
+- ✅ **Subscription Checkout** - Complete flow with payment processing
+- ✅ **CRUD Operations** - Retrieve plans, subscriptions, payments, promo codes
+- ✅ **Seed Script** - Pre-populated test data with users and promo codes
+
+### Technical Implementation
+
+- ✅ **NestJS** - Modern Node.js framework
+- ✅ **PostgreSQL** - Relational database
+- ✅ **TypeORM** - ORM for database operations
+- ✅ **REST Architecture** - Standard RESTful API design
+- ✅ **Docker** - Complete Docker setup with `docker-compose.yml`
+- ✅ **Swagger UI** - Interactive API documentation at `/api/docs`
+- ✅ **JWT Authentication** - Secure token-based auth
+- ✅ **Input Validation** - DTOs with class-validator
+
+---
+
+## 📚 API Documentation
+
+Once the application is running, visit **Swagger UI** at:
+```
+http://localhost:3000/api/docs
 ```
 
-## Testing
+### Main Endpoints
 
-A test script is provided to verify the authentication system:
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/auth/signup` | Register a new user |
+| POST | `/auth/signin` | Login and get JWT token |
+| GET | `/plans` | Get all available plans |
+| POST | `/subscriptions` | Create a new subscription |
+| GET | `/subscriptions` | Get user's subscriptions |
+| POST | `/payments` | Process payment |
+| GET | `/payments` | Get payment history |
+| POST | `/promo-codes/validate` | Validate a promo code |
+| GET | `/pricing/calculate` | Calculate subscription price |
+
+---
+
+## 🧪 Testing
+
+### Seed Data
+
+The seed script (`npm run seed`) creates:
+
+**Test Users:**
+- `test-ua@example.com` / `password123` (Region: UA)
+- `test-br@example.com` / `password123` (Region: BR)
+- `test-other@example.com` / `password123` (Region: Other)
+
+**Promo Codes:**
+- `WELCOME20` - 20% off
+- `SAVE50` - $50 fixed discount
+- `VIP30` - 30% off (with expiration)
+
+**Pricing Plans:**
+- Starter, Professional, Enterprise (all pre-configured)
+
+### Running Tests
 
 ```bash
-./test-auth.sh
+# Run unit tests
+npm test
+
+# Run e2e tests
+npm run test:e2e
 ```
 
-This script will:
-1. Test user registration
-2. Test user login
-3. Test protected route access with valid token
-4. Test protected route access without token (should fail)
-5. Test duplicate email registration (should fail)
-6. Test login with wrong password (should fail)
+---
 
-## Security Features
-
-- **Password Hashing**: All passwords are hashed using bcrypt with salt rounds
-- **JWT Expiration**: Tokens have configurable expiration times
-- **Global Protection**: All routes are protected by default
-- **Public Endpoints**: Only explicitly marked endpoints are public
-- **Environment Secrets**: All sensitive data stored in environment variables
-
-## Project Structure
+## 🏗️ Project Structure
 
 ```
 src/
-├── auth/
-│   ├── auth.controller.ts      # Authentication endpoints
-│   ├── auth.service.ts         # Authentication business logic
-│   ├── auth.guard.ts           # Global authentication guard
-│   ├── jwt.strategy.ts         # JWT strategy implementation
-│   ├── jwt-auth.guard.ts       # JWT-specific guard
-│   ├── dto/
-│   │   └── auth-credentials.dto.ts  # DTO for auth credentials
-│   └── auth.module.ts          # Auth module configuration
-├── users/
-│   └── entities/
-│       └── user.entity.ts      # User entity with password hashing
-├── app.module.ts               # Main application module
-└── main.ts                     # Application entry point
+├── auth/                 # Authentication module (JWT, guards)
+├── users/                # User entity and management
+├── plans/               # Subscription plans
+├── subscriptions/       # Subscription management
+├── payments/            # Payment processing
+├── payment-providers/   # Regional payment providers (mock)
+│   ├── providers/       # Monobank, PIX, Stripe implementations
+│   └── factory.ts       # Provider factory pattern
+├── promo-codes/         # Promo code management
+├── pricing/             # Price calculation with discounts
+├── common/              # Shared enums and utilities
+└── database/            # Database configuration
 ```
 
-## Configuration
+---
 
-### Environment Variables
+## 📦 Tech Stack
+
+- **Framework**: NestJS
+- **Database**: PostgreSQL
+- **ORM**: TypeORM
+- **Authentication**: JWT + bcrypt
+- **API Docs**: Swagger (OpenAPI)
+- **Containerization**: Docker + Docker Compose
+
+---
+
+## 🔧 Configuration
 
 | Variable | Description | Default |
 |----------|-------------|---------|
@@ -206,27 +211,28 @@ src/
 | `DB_USERNAME` | Database username | `postgres` |
 | `DB_PASSWORD` | Database password | `password` |
 | `DB_DATABASE` | Database name | `saas_subscription_manager` |
-| `DB_SYNCHRONIZE` | Auto-sync database schema | `false` |
-| `DB_LOGGING` | Enable database logging | `false` |
-| `JWT_SECRET` | JWT secret key | `default_secret` |
-| `JWT_EXPIRES_IN` | JWT expiration time | `7d` |
+| `DB_SYNCHRONIZE` | Auto-sync schema | `false` |
+| `JWT_SECRET` | JWT secret key | - |
+| `JWT_EXPIRES_IN` | Token expiration | `7d` |
 | `PORT` | Application port | `3000` |
 
-## Error Handling
+---
 
-The system provides appropriate error responses for:
-- Invalid credentials
-- Missing email/password
-- Duplicate email registration
-- Expired or invalid JWT tokens
-- Missing authorization headers
+## 🐳 Docker Commands
 
-## Next Steps
+```bash
+# Start all services
+docker-compose up --build
 
-To extend this authentication system, you could add:
-- Email verification
-- Password reset functionality
-- Refresh tokens
-- Role-based access control
-- Rate limiting
-- Input validation and sanitization
+# Run in background
+docker-compose up -d
+
+# View logs
+docker-compose logs -f
+
+# Stop services
+docker-compose down
+
+# Rebuild and start
+docker-compose up --build --force-recreate
+```
