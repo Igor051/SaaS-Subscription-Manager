@@ -1,5 +1,8 @@
-import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, UpdateDateColumn, OneToMany } from 'typeorm';
 import * as bcrypt from 'bcrypt';
+import { Subscription } from '../../subscriptions/entities/subscription.entity';
+import { Payment } from '../../payments/entities/payment.entity';
+import { Region } from '../../common/enums';
 
 @Entity('users')
 export class User {
@@ -11,6 +14,19 @@ export class User {
 
   @Column()
   password: string;
+
+  @Column({
+    type: 'enum',
+    enum: Region,
+    default: Region.OTHER,
+  })
+  region: Region;
+
+  @OneToMany(() => Subscription, (subscription) => subscription.user)
+  subscriptions: Subscription[];
+
+  @OneToMany(() => Payment, (payment) => payment.user)
+  payments: Payment[];
 
   @Column({ default: false })
   isActive: boolean;
