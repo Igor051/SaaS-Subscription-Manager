@@ -1,9 +1,10 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { JwtService } from '@nestjs/jwt';
 import { User } from '../users/entities/user.entity';
 import { AuthCredentialsDto } from './dto/auth-credentials.dto';
+import { AuthResponseDto } from './dto/auth-response.dto';
 
 @Injectable()
 export class AuthService {
@@ -13,13 +14,13 @@ export class AuthService {
     private jwtService: JwtService,
   ) {}
 
-  async signUp(authCredentialsDto: AuthCredentialsDto): Promise<{ accessToken: string }> {
+  async signUp(authCredentialsDto: AuthCredentialsDto): Promise<AuthResponseDto> {
     const { email, password } = authCredentialsDto;
 
     // Check if user already exists
     const existingUser = await this.usersRepository.findOne({ where: { email } });
     if (existingUser) {
-      throw new UnauthorizedException('Email already exists');
+      throw new ConflictException(`User with email ${email} already exists`);
     }
 
     // Hash password
@@ -29,7 +30,6 @@ export class AuthService {
     const user = this.usersRepository.create({
       email,
       password: hashedPassword,
-      isActive: true,
     });
 
     await this.usersRepository.save(user);
@@ -38,21 +38,16 @@ export class AuthService {
     const payload = { email: user.email, sub: user.id };
     const accessToken = this.jwtService.sign(payload);
 
-    return { accessToken };
+    return new AuthResponseDto(accessToken, user);
   }
 
-  async signIn(authCredentialsDto: AuthCredentialsDto): Promise<{ accessToken: string }> {
+  async signIn(authCredentialsDto: AuthCredentialsDto): Promise<AuthResponseDto> {
     const { email, password } = authCredentialsDto;
 
     // Find user by email
     const user = await this.usersRepository.findOne({ where: { email } });
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
-    }
-
-    // Check if user is active
-    if (!user.isActive) {
-      throw new UnauthorizedException('User account is not active');
     }
 
     // Validate password
@@ -65,6 +60,6 @@ export class AuthService {
     const payload = { email: user.email, sub: user.id };
     const accessToken = this.jwtService.sign(payload);
 
-    return { accessToken };
+    return new AuthResponseDto(accessToken, user);
   }
 }

@@ -1,7 +1,8 @@
-import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
+import { Injectable, CanActivate, ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { JwtAuthGuard } from './jwt-auth.guard';
+import { JwtService } from '@nestjs/jwt';
 import { Observable } from 'rxjs';
+import { User } from '../users/entities/user.entity';
 
 export const IS_PUBLIC_KEY = 'isPublic';
 export const Public = () => Reflect.metadata(IS_PUBLIC_KEY, true);
@@ -10,9 +11,10 @@ export const Public = () => Reflect.metadata(IS_PUBLIC_KEY, true);
 export class AuthGuard implements CanActivate {
   constructor(
     private reflector: Reflector,
+    private jwtService: JwtService,
   ) {}
 
-  async canActivate(context: ExecutionContext): Promise<boolean | Observable<boolean>> {
+  canActivate(context: ExecutionContext): boolean | Promise<boolean> | Observable<boolean> {
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
@@ -22,15 +24,25 @@ export class AuthGuard implements CanActivate {
       return true;
     }
 
-    // Create a new instance of JwtAuthGuard for each request
-    const jwtAuthGuard = new JwtAuthGuard();
-    const result = jwtAuthGuard.canActivate(context);
-    
-    // Handle the return type properly
-    if (typeof result === 'boolean') {
-      return result;
+    const request = context.switchToHttp().getRequest();
+    const token = this.extractTokenFromHeader(request);
+
+    if (!token) {
+      throw new UnauthorizedException();
     }
-    
-    return result;
+
+    try {
+      const payload = this.jwtService.verify(token);
+      request['user'] = payload;
+    } catch {
+      return false;
+    }
+
+    return true;
+  }
+
+  private extractTokenFromHeader(request: any): string | undefined {
+    const [type, token] = request.headers.authorization?.split(' ') ?? [];
+    return type === 'Bearer' ? token : undefined;
   }
 }

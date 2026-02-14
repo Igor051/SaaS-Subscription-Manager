@@ -31,10 +31,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException();
     }
 
-    if (!user.isActive) {
-      throw new UnauthorizedException('User account is not active');
-    }
-
     return user;
   }
 }

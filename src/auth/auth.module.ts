@@ -17,12 +17,12 @@ import { AuthGuard } from './auth.guard';
     JwtModule.register({
       secret: process.env.JWT_SECRET || 'default_secret',
       signOptions: {
-        expiresIn: '7d',
+        expiresIn: process.env.JWT_EXPIRES_IN ? parseInt(process.env.JWT_EXPIRES_IN) : 900, // 15 minutes in seconds
       },
     }),
   ],
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService, JwtStrategy, AuthGuard],
   controllers: [AuthController],
-  exports: [JwtStrategy, PassportModule, AuthGuard],
+  exports: [JwtStrategy, PassportModule, AuthGuard, JwtModule],
 })
 export class AuthModule {}
