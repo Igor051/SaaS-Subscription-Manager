@@ -236,3 +236,251 @@ docker-compose down
 # Rebuild and start
 docker-compose up --build --force-recreate
 ```
+# Legacy PostgreSQL Migration to New Architecture (Zero Downtime, Rollback, Consistency)
+
+## Migration Strategy
+
+Strangler Fig Pattern + Expand & Contract approach.
+
+### 1. Expand
+
+-   Introduce the new schema alongside the old one
+-   Implement adapters/mappers
+-   Add dual-write (initially in shadow mode)
+
+### 2. Backfill
+
+-   Migrate historical data using batch processes
+-   Read from old tables → transform → write to new schema
+-   Use idempotent scripts (via upsert)
+
+### 3. Dual-write
+
+-   New records are written simultaneously:
+    -   to the legacy table
+    -   to the new schema
+-   Reads still go to the old schema
+
+### 4. Read Switch (Feature Flag)
+
+-   Switch the read path to the new schema
+-   Use feature toggles (per service / per tenant)
+
+### 5. Contract
+
+-   After stabilization, disable legacy writes
+-   Eventually remove the old schema
+
+------------------------------------------------------------------------
+
+## Ensuring Data Consistency
+
+### Dual-write within a Transaction
+
+``` sql
+BEGIN;
+INSERT INTO old_table...
+INSERT INTO new_table...
+COMMIT;
+```
+
+### Different Services / Databases
+
+-   Use the Outbox Pattern
+-   Write to DB + outbox within the same transaction
+-   Use CDC (e.g., Debezium) to publish events
+
+### Idempotency
+
+-   Unique business keys
+-   UPSERT (ON CONFLICT DO UPDATE)
+-   Record versioning
+
+### Integrity Verification
+
+-   Row count comparison
+-   Batch-level checksums
+-   Business-level validation (e.g., total revenue)
+
+------------------------------------------------------------------------
+
+## Result Validation
+
+### Data Diff
+
+-   COUNT(\*)
+-   SUM(amount)
+-   GROUP BY status
+
+### Shadow Reads
+
+-   Read from both schemas
+-   Compare results
+-   Log discrepancies
+
+### Canary Rollout
+
+-   Route 5% of traffic to the new schema
+-   Monitor latency and error rate
+
+------------------------------------------------------------------------
+
+## Rollback Mechanisms
+
+-   Feature flag rollback
+-   Disable dual-write
+-   PostgreSQL Point-in-Time Recovery (PITR)
+-   Keep legacy schema immutable until full migration
+
+------------------------------------------------------------------------
+
+# Race Condition: Two Users Purchasing the Last Item
+
+## Potential Problems
+
+-   Overselling
+-   Negative inventory
+-   Double charging
+-   Inconsistent order state
+
+## Approach 1: Pessimistic Locking
+
+``` sql
+SELECT * FROM products
+WHERE id = 1
+FOR UPDATE;
+```
+
+## Approach 2: Optimistic Locking
+
+``` sql
+UPDATE products
+SET stock = stock - 1,
+    version = version + 1
+WHERE id = 1
+AND stock > 0
+AND version = 5;
+```
+
+## Approach 3: Atomic Update (Recommended)
+
+``` sql
+UPDATE products
+SET stock = stock - 1
+WHERE id = 1
+AND stock > 0
+RETURNING *;
+```
+
+### Production Enhancements
+
+-   Reservation system (TTL-based hold)
+-   Payment → confirm → finalize stock
+-   Distributed lock (if multi-instance architecture)
+
+------------------------------------------------------------------------
+
+# Discount Calculator Bug (12,000 Orders Affected)
+
+## Identifying Affected Orders
+
+``` pseudo
+for order in last_3_weeks:
+   correct_discount = recalc(order)
+   diff = correct_discount - applied_discount
+   if diff != 0:
+       store in correction_table
+```
+
+Store: - order_id - delta - direction (refund / charge)
+
+## Automating Refunds / Charges
+
+### Overcharged
+
+-   Automatic refund via payment gateway API
+-   Use idempotency keys
+
+### Undercharged
+
+-   Capture difference if card is active
+-   If expired: invoice, email, or write-off
+
+## Customer Communication
+
+-   Transparent explanation
+-   Automatic refund if needed
+-   Apology + possible coupon
+
+## Prevention
+
+-   Unit tests
+-   Property-based testing
+-   Shadow calculation service
+-   Feature flags
+-   Monitoring & anomaly detection
+
+------------------------------------------------------------------------
+
+# SaaS E-commerce Architecture
+
+500 merchants \~500,000 orders/day
+
+## Database Strategy
+
+Shared database + tenant_id
+
+## Data Isolation
+
+-   Row-Level Security
+-   tenant_id in every table
+-   Middleware injecting tenant context
+-   Composite indexes
+
+## Custom Business Logic
+
+### Plugin Architecture
+
+-   beforeCheckout
+-   afterPayment
+
+### Rule Engine
+
+-   Store formulas in DB
+-   Sandbox execution
+
+### Webhooks
+
+-   External custom logic
+
+## Shared vs Isolated
+
+### Shared
+
+-   Product catalog
+-   Orders
+-   Payments
+-   Core APIs
+
+### Isolated
+
+-   Per-tenant caching
+-   Per-tenant rate limiting
+-   Dedicated read replicas for large merchants
+
+## Scaling a 100x Merchant
+
+-   Dedicated database
+-   Dedicated read replicas
+-   Dedicated queue partition
+-   Sharding by tenant_id
+-   Separate service instance
+
+------------------------------------------------------------------------
+
+# Summary
+
+-   Migrations → expand & contract + dual-write + feature flags
+-   Concurrency → atomic database operations
+-   Incident handling → batch correction + automation + communication
+-   SaaS → shared-first, isolate-when-needed
