@@ -16,21 +16,17 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: configService.get<string>('JWT_SECRET'),
+      secretOrKey: configService.get<string>('JWT_SECRET') || 'default_secret',
     });
   }
 
-  async validate(payload: { email: string; sub: string }) {
-    const { email, sub } = payload;
+  async validate(payload: { email: string; id: string }) {
+    const { email, id } = payload;
 
-    const user = await this.usersRepository.findOne({
-      where: { id: sub, email },
-    });
-
-    if (!user) {
-      throw new UnauthorizedException();
-    }
-
-    return user;
+    return {
+      id,
+      email,
+      isActive: true,
+    };
   }
 }

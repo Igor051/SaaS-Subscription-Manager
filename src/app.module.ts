@@ -10,8 +10,6 @@ import { PromoCodesModule } from './promo-codes/promo-codes.module';
 import { PaymentsModule } from './payments/payments.module';
 import { PricingModule } from './pricing/pricing.module';
 import { PaymentProvidersModule } from './payment-providers/payment-providers.module';
-import { CommonModule } from './common/common.module';
-import { DatabaseModule } from './database/database.module';
 
 @Module({
   imports: [
@@ -36,8 +34,6 @@ import { DatabaseModule } from './database/database.module';
     PaymentsModule,
     PricingModule,
     PaymentProvidersModule,
-    CommonModule,
-    DatabaseModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -35,7 +35,7 @@ export class AuthService {
     await this.usersRepository.save(user);
 
     // Generate JWT token
-    const payload = { email: user.email, sub: user.id };
+    const payload = { email: user.email, id: user.id };
     const accessToken = this.jwtService.sign(payload);
 
     return new AuthResponseDto(accessToken, user);
@@ -57,7 +57,7 @@ export class AuthService {
     }
 
     // Generate JWT token
-    const payload = { email: user.email, sub: user.id };
+    const payload = { email: user.email, id: user.id };
     const accessToken = this.jwtService.sign(payload);
 
     return new AuthResponseDto(accessToken, user);
